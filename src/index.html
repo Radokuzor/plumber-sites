@@ -1,0 +1,414 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>{{SITE_NAME}} | Licensed 24/7 Local Plumbers</title>
+  <meta name="description" content="{{SITE_NAME}} provides fast, licensed residential and commercial plumbing, drain cleaning, water heater repair, and 24/7 emergency service in {{CITY}}, {{STATE}} ({{ZIP}}). Call {{PHONE_DISPLAY}}.">
+  <meta name="robots" content="index, follow">
+  <link rel="canonical" href="https://{{DOMAIN}}/">
+
+  <!-- Open Graph -->
+  <meta property="og:type" content="website">
+  <meta property="og:title" content="{{SITE_NAME}} | Licensed Local Plumbers">
+  <meta property="og:description" content="Fast, upfront plumbing repair, water heaters, and 24/7 emergency dispatch in {{CITY}}, {{STATE}}. Call {{PHONE_DISPLAY}}.">
+  <meta property="og:url" content="https://{{DOMAIN}}/">
+
+  <!-- LocalBusiness / Plumber Schema -->
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@type": "Plumber",
+    "name": "{{SITE_NAME}}",
+    "url": "https://{{DOMAIN}}/",
+    "telephone": "{{PHONE_RAW}}",
+    "email": "{{EMAIL}}",
+    "priceRange": "$$",
+    "address": {
+      "@type": "PostalAddress",
+      "streetAddress": "{{STREET_ADDRESS}}",
+      "addressLocality": "{{CITY}}",
+      "addressRegion": "{{STATE}}",
+      "postalCode": "{{ZIP}}",
+      "addressCountry": "US"
+    },
+    "geo": {
+      "@type": "GeoCoordinates",
+      "latitude": "{{LATITUDE}}",
+      "longitude": "{{LONGITUDE}}"
+    },
+    "areaServed": "{{SERVICE_AREAS}}",
+    "openingHoursSpecification": {
+      "@type": "OpeningHoursSpecification",
+      "dayOfWeek": [
+        "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday"
+      ],
+      "opens": "00:00",
+      "closes": "23:59"
+    }
+  }
+  </script>
+
+  <style>
+    :root {
+      --bg: #ffffff;
+      --surface: #f8fafc;
+      --text: #0f172a;
+      --muted: #475569;
+      --border: #e2e8f0;
+      --accent: #0f4c81;
+      --accent-hover: #0a365c;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    html { scroll-behavior: smooth; }
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      color: var(--text);
+      background: var(--bg);
+      line-height: 1.65;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    .container {
+      max-width: 920px;
+      margin: 0 auto;
+      padding: 0 24px;
+    }
+
+    /* Header */
+    header {
+      border-bottom: 1px solid var(--border);
+      padding: 20px 0;
+      background: var(--bg);
+    }
+    .nav-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 16px;
+      flex-wrap: wrap;
+    }
+    .brand {
+      font-weight: 700;
+      font-size: 1.125rem;
+      color: var(--text);
+      text-decoration: none;
+      letter-spacing: -0.01em;
+    }
+    .nav-links {
+      display: flex;
+      align-items: center;
+      gap: 24px;
+    }
+    .nav-links a.text-link {
+      color: var(--muted);
+      text-decoration: none;
+      font-size: 0.95rem;
+    }
+    .nav-links a.text-link:hover { color: var(--text); }
+
+    /* Buttons */
+    .btn {
+      display: inline-block;
+      background: var(--accent);
+      color: #ffffff;
+      text-decoration: none;
+      font-weight: 600;
+      font-size: 0.95rem;
+      padding: 12px 24px;
+      border-radius: 6px;
+      transition: background 0.15s ease;
+    }
+    .btn:hover { background: var(--accent-hover); }
+    .btn-sm { padding: 9px 18px; font-size: 0.9rem; }
+
+    /* Sections */
+    section { padding: 72px 0; border-bottom: 1px solid var(--border); }
+    section:last-of-type { border-bottom: none; }
+
+    .eyebrow {
+      font-size: 0.85rem;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: var(--accent);
+      margin-bottom: 12px;
+    }
+
+    h1 {
+      font-size: clamp(2rem, 4vw, 2.75rem);
+      line-height: 1.18;
+      letter-spacing: -0.025em;
+      margin-bottom: 18px;
+      max-width: 720px;
+    }
+
+    h2 {
+      font-size: 1.65rem;
+      letter-spacing: -0.02em;
+      margin-bottom: 14px;
+    }
+
+    p.lead {
+      font-size: 1.125rem;
+      color: var(--muted);
+      max-width: 640px;
+      margin-bottom: 28px;
+    }
+
+    .cta-row {
+      display: flex;
+      align-items: center;
+      gap: 18px;
+      flex-wrap: wrap;
+    }
+    .phone-note {
+      font-size: 0.95rem;
+      color: var(--muted);
+    }
+
+    /* Trust Bar */
+    .trust-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+      gap: 24px;
+      margin-top: 48px;
+      padding-top: 32px;
+      border-top: 1px solid var(--border);
+    }
+    .trust-item strong {
+      display: block;
+      font-size: 1.1rem;
+      color: var(--text);
+    }
+    .trust-item span {
+      font-size: 0.9rem;
+      color: var(--muted);
+    }
+
+    /* Services */
+    .grid-2 {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+      gap: 24px;
+      margin-top: 32px;
+    }
+    .card {
+      padding: 24px;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      background: var(--bg);
+    }
+    .card h3 {
+      font-size: 1.1rem;
+      margin-bottom: 8px;
+    }
+    .card p {
+      font-size: 0.95rem;
+      color: var(--muted);
+    }
+
+    /* About / Surface Section */
+    .surface { background: var(--surface); }
+
+    /* FAQ */
+    .faq-list { margin-top: 28px; }
+    details {
+      border-bottom: 1px solid var(--border);
+      padding: 18px 0;
+    }
+    summary {
+      font-weight: 600;
+      cursor: pointer;
+      list-style: none;
+      font-size: 1.02rem;
+    }
+    summary::-webkit-details-marker { display: none; }
+    details p {
+      margin-top: 10px;
+      color: var(--muted);
+      font-size: 0.95rem;
+    }
+
+    /* Footer */
+    footer {
+      background: var(--surface);
+      border-top: 1px solid var(--border);
+      padding: 48px 0;
+      font-size: 0.92rem;
+      color: var(--muted);
+    }
+    .footer-grid {
+      display: flex;
+      justify-content: space-between;
+      gap: 32px;
+      flex-wrap: wrap;
+    }
+    footer a { color: var(--text); text-decoration: none; }
+    footer a:hover { text-decoration: underline; }
+
+    @media (max-width: 600px) {
+      section { padding: 52px 0; }
+      .nav-links a.text-link { display: none; }
+    }
+  </style>
+</head>
+<body>
+
+  <header>
+    <div class="container nav-row">
+      <a href="/" class="brand">{{SITE_NAME}}</a>
+      <nav class="nav-links">
+        <a href="#services" class="text-link">Services</a>
+        <a href="#areas" class="text-link">Service Area</a>
+        <a href="#faq" class="text-link">FAQ</a>
+        <a href="tel:{{PHONE_RAW}}" class="btn btn-sm">Call Now</a>
+      </nav>
+    </div>
+  </header>
+
+  <main>
+    <!-- Hero -->
+    <section>
+      <div class="container">
+        <div class="eyebrow">Licensed Plumbers in {{CITY}}, {{STATE}}</div>
+        <h1>Fast, Reliable Plumbing Service in {{CITY}}</h1>
+        <p class="lead">
+          Upfront flat-rate pricing, clean workmanship, and same-day dispatch for repairs, water heaters, drain cleaning, and 24/7 emergencies.
+        </p>
+        <div class="cta-row">
+          <a href="tel:{{PHONE_RAW}}" class="btn">Call Now</a>
+          <span class="phone-note">{{PHONE_DISPLAY}} &bull; {{HOURS_DISPLAY}}</span>
+        </div>
+
+        <div class="trust-grid">
+          <div class="trust-item">
+            <strong>{{RESPONSE_TIME}}</strong>
+            <span>Local {{CITY}} dispatch</span>
+          </div>
+          <div class="trust-item">
+            <strong>License #{{LICENSE_NUMBER}}</strong>
+            <span>Fully licensed &amp; insured</span>
+          </div>
+          <div class="trust-item">
+            <strong>{{YEARS_IN_BUSINESS}} Years</strong>
+            <span>Serving {{CITY}} &amp; {{STATE}}</span>
+          </div>
+          <div class="trust-item">
+            <strong>Upfront Pricing</strong>
+            <span>Approved before work starts</span>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Services -->
+    <section id="services">
+      <div class="container">
+        <h2>Plumbing Services</h2>
+        <p class="lead">Complete residential and light commercial plumbing handled right the first time.</p>
+
+        <div class="grid-2">
+          <div class="card">
+            <h3>24/7 Emergency Plumbing</h3>
+            <p>Burst pipes, active leaks, overflowing toilets, and urgent shutoffs handled day or night across {{CITY}}.</p>
+          </div>
+          <div class="card">
+            <h3>Water Heater Repair &amp; Install</h3>
+            <p>Diagnostics, anode rod service, and replacement for standard tank and tankless water heaters.</p>
+          </div>
+          <div class="card">
+            <h3>Drain Cleaning &amp; Hydro-Jetting</h3>
+            <p>Clearing clogged kitchen sinks, main sewer lines, shower drains, and root intrusions with camera inspection.</p>
+          </div>
+          <div class="card">
+            <h3>Leak Detection &amp; Slab Leaks</h3>
+            <p>Non-invasive acoustic and thermal leak pinpointing to protect your foundation and lower water bills.</p>
+          </div>
+          <div class="card">
+            <h3>Fixtures, Toilets &amp; Faucets</h3>
+            <p>Repair and installation of toilets, kitchen faucets, garbage disposals, pressure regulators, and hose bibs.</p>
+          </div>
+          <div class="card">
+            <h3>Whole-Home Repiping</h3>
+            <p>PEX and copper water line upgrades to restore water pressure and replace aging or corroded piping.</p>
+          </div>
+        </div>
+
+        <div class="cta-row" style="margin-top: 32px;">
+          <a href="tel:{{PHONE_RAW}}" class="btn">Call Now</a>
+          <span class="phone-note">Speak directly with a local dispatcher at {{PHONE_DISPLAY}}</span>
+        </div>
+      </div>
+    </section>
+
+    <!-- Service Area -->
+    <section id="areas" class="surface">
+      <div class="container">
+        <h2>Serving {{CITY}} &amp; Surrounding Communities</h2>
+        <p class="lead">
+          Based at {{FULL_ADDRESS}}, our trucks are stocked and ready for rapid dispatch throughout {{SERVICE_AREAS}}.
+        </p>
+        <p style="color: var(--muted); margin-bottom: 28px; font-size: 0.95rem;">
+          <strong>Primary Zip Codes Covered:</strong> {{ZIP_CODES}}
+        </p>
+        <a href="tel:{{PHONE_RAW}}" class="btn">Call Now</a>
+      </div>
+    </section>
+
+    <!-- FAQ -->
+    <section id="faq">
+      <div class="container">
+        <h2>Frequently Asked Questions</h2>
+        <div class="faq-list">
+          <details>
+            <summary>How fast can a plumber get to my home in {{CITY}}?</summary>
+            <p>For urgent leaks and emergencies in {{CITY}} ({{ZIP}}), our average arrival time is {{RESPONSE_TIME}}. Same-day appointments are available for standard repairs.</p>
+          </details>
+          <details>
+            <summary>Do you give upfront pricing before starting work?</summary>
+            <p>Yes. Your technician inspects the issue and provides a clear, flat-rate quote before any repair begins—no surprise hourly add-ons.</p>
+          </details>
+          <details>
+            <summary>Are your plumbers licensed and insured in {{STATE}}?</summary>
+            <p>Yes. {{SITE_NAME}} operates under {{STATE}} Plumbing License #{{LICENSE_NUMBER}} and carries full liability insurance.</p>
+          </details>
+          <details>
+            <summary>Do you repair and replace tankless water heaters?</summary>
+            <p>Yes. We service, descale, repair, and install all major tankless and traditional tank water heater brands.</p>
+          </details>
+        </div>
+      </div>
+    </section>
+
+    <!-- Final CTA -->
+    <section class="surface">
+      <div class="container">
+        <h2>Need a Plumber in {{CITY}} Today?</h2>
+        <p class="lead">Call now for immediate scheduling or 24/7 emergency dispatch.</p>
+        <div class="cta-row">
+          <a href="tel:{{PHONE_RAW}}" class="btn">Call Now</a>
+          <span class="phone-note">{{PHONE_DISPLAY}} &bull; {{EMAIL}}</span>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer>
+    <div class="container footer-grid">
+      <div>
+        <strong style="color: var(--text);">{{SITE_NAME}}</strong><br>
+        {{FULL_ADDRESS}}<br>
+        License #{{LICENSE_NUMBER}}
+      </div>
+      <div>
+        Phone: <a href="tel:{{PHONE_RAW}}">{{PHONE_DISPLAY}}</a><br>
+        Email: <a href="mailto:{{EMAIL}}">{{EMAIL}}</a><br>
+        Web: <a href="https://{{DOMAIN}}/">{{DOMAIN}}</a>
+      </div>
+    </div>
+  </footer>
+
+</body>
+</html>
