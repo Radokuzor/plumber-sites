@@ -7,13 +7,14 @@ const DIST = path.join(__dirname, 'dist');
 const PHOTOS = path.join(__dirname, 'photos');
 const PHOTO_WIDTHS = [480, 800, 1200, 1800];
 
-// Built-in stock photos, free under the Unsplash License. By Timur Shakerzianov, except bathroom (bhagya laxmi) and water-heater (Marian Florinel Condruz)
+// Built-in stock photos, free under the Unsplash License. By Timur Shakerzianov, except thumbs-up (Bangun Stock Production), bathroom (bhagya laxmi) and water-heater (Marian Florinel Condruz)
 const UNSPLASH = 'https://images.unsplash.com/photo-';
 const STOCK = {
   'sink-1': { id: '1676210134188-4c05dd172f89', focus: '100% 40%', alt: 'Plumber working on the drain pipe under a sink' },
   'sink-2': { id: '1676210133055-eab6ef033ce3', focus: '60% 45%', alt: 'Plumber in a red shirt fitting a drain trap in a sink cabinet' },
   'sink-3': { id: '1676210134190-3f2c0d5cf58d', focus: '60% 40%', alt: 'Plumber tightening a sink drain by hand' },
   toilet: { id: '1676210134050-6f12c6898395', focus: '60% 3%', alt: 'Plumber in work gloves fitting a toilet flush plate' },
+  'thumbs-up': { id: '1649769069590-268b0b994462', focus: '48% 0%', crop: 'top', alt: 'Smiling repairman in a work uniform holding wrenches and giving a thumbs up' },
   bathroom: { id: '1749532125405-70950966b0e5', focus: '62% 40%', alt: 'Plumber in overalls working on bathroom pipes with a toolbox beside him' },
   'water-heater': { id: '1620653713380-7a34b773fef8', focus: '70% 40%', alt: 'Hand tightening a water heater pipe with pliers' },
 };
@@ -116,7 +117,7 @@ async function addPhoto(value, name, setting) {
   const unsplash = STOCK[value] ? UNSPLASH + STOCK[value].id : value.startsWith(UNSPLASH) ? value.split('?')[0] : null;
   if (unsplash) {
     const remote = (w) => `${unsplash}?fm=webp&fit=crop&q=62&w=${w}`;
-    const remoteSocial = `${unsplash}?fm=jpg&fit=crop&crop=right&q=72&w=1200&h=630`;
+    const remoteSocial = `${unsplash}?fm=jpg&fit=crop&crop=${(STOCK[value] || {}).crop || 'right'}&q=72&w=1200&h=630`;
     try {
       const files = await Promise.all([...PHOTO_WIDTHS.map(remote), remoteSocial].map(download));
       PHOTO_WIDTHS.forEach((w, i) => save(local(w), files[i]));
