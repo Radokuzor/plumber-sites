@@ -28,7 +28,9 @@ You can change colors, photos, headlines, services, questions, local advice, the
 
 **Your own photos:** upload them to the `photos` folder and use the file name, for example `HERO_PHOTO=my-photo.jpg`. They are resized automatically.
 
-If something is wrong, such as a misspelled photo name, the build stops with a message and the live site stays as it was.
+**Missing settings never stop a build.** Without `PHONE_RAW` the page shows the email address instead of call buttons. Without `DOMAIN` search engines are told to skip the page. Look for `Warning:` in the build log to see what is missing.
+
+A mistyped value, such as a wrong photo name or a 9-digit phone number, does stop the build, so the live site stays as it was.
 
 ## Settings for each site
 Set these in Cloudflare, or in the site's file in `sites` (`DOMAIN` must stay in Cloudflare):

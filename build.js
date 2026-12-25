@@ -53,18 +53,38 @@ const env = {
 // Same rules for every site. These replace anything set in Cloudflare, except HOURS_DISPLAY, which is only a default.
 function applySiteRules() {
   env.DOMAIN = cleanDomain(env.DOMAIN);
-  if (!env.DOMAIN) throw new Error('DOMAIN is not set. Example: austinplumbingpflugerville.com');
+  if (!env.DOMAIN) console.warn('Warning: DOMAIN is not set. The page will build, but search engines are told to skip it until DOMAIN is added.');
   env.STATE = 'TX';
   env.STATE_NAME = 'Texas';
-  env.EMAIL = `admin@${env.DOMAIN.replace(/^www\./, '')}`;
+  env.EMAIL = env.DOMAIN ? `admin@${env.DOMAIN.replace(/^www\./, '')}` : '';
   env.RESPONSE_TIME = 'Under 60 minutes';
   env.HOURS_DISPLAY = (env.HOURS_DISPLAY || '').trim() || 'Open 24/7';
 
   // PHONE_RAW is the only phone setting. Any US format works: 5125458898, 512-545-8898, +1 (512) 545-8898
   const digits = (env.PHONE_RAW || '').replace(/\D/g, '').replace(/^1(?=\d{10}$)/, '');
-  if (digits.length !== 10) throw new Error(`PHONE_RAW must be a 10-digit US number. Got: "${env.PHONE_RAW || ''}"`);
+  if (!digits) {
+    // No phone yet: the page still builds and shows the email address instead of call buttons
+    console.warn('Warning: PHONE_RAW is not set. The page will show the email address instead of a phone number.');
+    env.PHONE_RAW = '';
+    env.PHONE_DISPLAY = '';
+    return;
+  }
+  if (digits.length !== 10) throw new Error(`PHONE_RAW looks mistyped, it needs 10 digits. Got: "${env.PHONE_RAW}"`);
   env.PHONE_RAW = `+1${digits}`;
   env.PHONE_DISPLAY = `${digits.slice(0, 3)}-${digits.slice(3, 6)}-${digits.slice(6)}`;
+}
+
+// Rewords call buttons and "call us" text for a site that has no phone number yet
+function withoutPhone(str) {
+  if (env.PHONE_RAW) return str;
+  const contact = env.EMAIL ? 'mail {{EMAIL}}' : 'ontact us';
+  return str
+    .replace(/ *Phone: <a [^>]*>[^<]*<\/a><br>\n/g, '')
+    .replace(/<a href="tel:[^"]*"( class="[^"]*")?>[^<]*<\/a>/g, (_, cls = '') => (env.EMAIL ? `<a href="mailto:{{EMAIL}}"${cls}>Email us</a>` : ''))
+    .replace(/Call <a href="mailto/g, 'Contact: <a href="mailto')
+    .replace(/\b([Cc])all \{\{PHONE_DISPLAY\}\}/g, (_, c) => (env.EMAIL ? (c === 'C' ? 'E' : 'e') : c) + contact)
+    .replace(/\bCall (?=(now|and|any time)\b)/g, 'Contact us ')
+    .replace('Speak directly with a local dispatcher', 'We reply as soon as we can');
 }
 
 const escapeHtml = (s) => String(s).replace(/&(?!#?\w+;)/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
@@ -73,7 +93,7 @@ const toText = (html) => html.replace(/<[^>]+>/g, '').replace(/&amp;/g, '&').rep
 const get = (key) => (env[key] || '').trim();
 
 // Puts settings into page text. Text may contain other settings, such as {{CITY}}.
-const expand = (value, depth = 0) => escapeHtml(value).replace(/\{\{([A-Z0-9_]+)\}\}/g, (m, key) => (key in env && depth < 5 ? expand(env[key], depth + 1) : m));
+const expand = (value, depth = 0) => escapeHtml(withoutPhone(value)).replace(/\{\{([A-Z0-9_]+)\}\}/g, (m, key) => (key in env && depth < 5 ? expand(env[key], depth + 1) : ''));
 const text = (key) => expand(get(key));
 const paragraphs = (key) => text(key).split('\\n').map((p) => p.trim()).filter(Boolean).map((p) => `<p>${p}</p>`).join('\n          ');
 const numbered = (prefix, field, max) => Array.from({ length: max }, (_, i) => i + 1).filter((n) => get(`${prefix}_${n}_${field}`));
@@ -190,7 +210,7 @@ function buildSchema(html, areas, photo) {
   if (get('STREET_ADDRESS')) address.streetAddress = get('STREET_ADDRESS');
   const business = {
     '@type': 'Plumber', '@id': `${url}#business`, name: get('SITE_NAME'), url, image: photo.social,
-    telephone: get('PHONE_RAW'), email: get('EMAIL'), priceRange: '$$', address,
+    telephone: get('PHONE_RAW') || undefined, email: get('EMAIL'), priceRange: '$$', address,
     areaServed: areas.map((name) => ({ '@type': 'Place', name: `${name}, ${get('STATE')}` })),
     openingHoursSpecification: {
       '@type': 'OpeningHoursSpecification',
@@ -245,10 +265,10 @@ async function build() {
   };
 
   const missing = new Set();
-  const fill = (template) => template.replace(/\{\{([A-Z0-9_]+)\}\}/g, (match, key) => {
+  const fill = (template) => withoutPhone(template).replace(/\{\{([A-Z0-9_]+)\}\}/g, (match, key) => {
     if (key === 'SCHEMA_JSON' || key === 'AREA_LIST') return match;
     if (key in ready) return ready[key];
-    if (!(key in env)) { missing.add(key); return match; }
+    if (!(key in env)) { missing.add(key); return ''; }
     return expand(env[key]);
   });
 
@@ -258,7 +278,11 @@ async function build() {
     .replace(/ *<!-- UNLESS ([A-Z_]+) -->\n([\s\S]*?) *<!-- END UNLESS -->\n/g, (_, key, body) => (/^(yes|true|1|on)$/i.test(get(key)) ? '' : body));
   let html = fill(template);
   html = html.replace('{{AREA_LIST}}', () => areas.map((a) => `<li>${escapeHtml(a)}</li>`).join(''));
-  html = html.replace('{{SCHEMA_JSON}}', () => buildSchema(html, areas, photo));
+  html = html.replace('{{SCHEMA_JSON}}', () => (env.DOMAIN ? buildSchema(html, areas, photo) : '{}'));
+  if (!env.DOMAIN) {
+    html = html.replace(/name="robots" content="[^"]*"/, 'name="robots" content="noindex"')
+      .replace(/ *<link rel="canonical"[^>]*>\n| *<meta property="og:(url|image[^"]*)"[^>]*>\n| *(Email|Web): <a [^>]*><\/a>(<br>)?\n| *<a href="mailto:"[^>]*><\/a>\n/g, '');
+  }
   fs.writeFileSync(path.join(DIST, 'index.html'), html);
   fs.writeFileSync(path.join(DIST, '404.html'), fill(fs.readFileSync(path.join(SRC, '404.html'), 'utf8')));
 
@@ -267,7 +291,7 @@ async function build() {
   const bots = ['OAI-SearchBot', 'ChatGPT-User', 'GPTBot', 'Claude-SearchBot', 'Claude-User', 'ClaudeBot',
     'PerplexityBot', 'Perplexity-User', 'Google-Extended', 'Applebot', 'Applebot-Extended', 'Bingbot'];
   fs.writeFileSync(path.join(DIST, 'robots.txt'),
-    `User-agent: *\nAllow: /\n\n# AI search and assistants are welcome\n${bots.map((b) => `User-agent: ${b}`).join('\n')}\nAllow: /\n\nSitemap: ${home}sitemap.xml\n`);
+    `User-agent: *\nAllow: /\n\n# AI search and assistants are welcome\n${bots.map((b) => `User-agent: ${b}`).join('\n')}\nAllow: /\n${env.DOMAIN ? `\nSitemap: ${home}sitemap.xml\n` : ''}`);
   fs.writeFileSync(path.join(DIST, 'sitemap.xml'),
     `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n  <url><loc>${home}</loc></url>\n</urlset>\n`);
 
