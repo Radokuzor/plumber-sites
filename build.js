@@ -1,5 +1,6 @@
 const fs = require('fs');
 const path = require('path');
+const crypto = require('crypto');
 
 const SRC = path.join(__dirname, 'src');
 const DIST = path.join(__dirname, 'dist');
@@ -106,7 +107,10 @@ async function download(url) {
 }
 
 // 2. Photos: saves web-sized copies in dist/img. The value is a stock name, a file in /photos, or an image address.
-async function addPhoto(value, name, setting) {
+async function addPhoto(value, slot, setting) {
+  // The file name changes with the photo, so browsers never show an old saved copy
+  const stamp = fs.existsSync(path.join(PHOTOS, path.basename(value))) ? fs.readFileSync(path.join(PHOTOS, path.basename(value))) : value;
+  const name = `${slot}-${crypto.createHash('sha1').update(stamp).digest('hex').slice(0, 8)}`;
   fs.mkdirSync(path.join(DIST, 'img'), { recursive: true });
   const save = (file, data) => fs.writeFileSync(path.join(DIST, file), data);
   const result = (url, widths, social) => ({ url, srcset: widths.map((w) => `${url(w)} ${w}w`).join(', '), social });
