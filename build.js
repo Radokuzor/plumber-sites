@@ -129,7 +129,10 @@ async function build() {
     return escapeHtml(val);
   });
 
-  let html = fill(fs.readFileSync(path.join(SRC, 'index.html'), 'utf8'));
+  // Sections marked IF SETTING are left out until that setting has a value
+  const template = fs.readFileSync(path.join(SRC, 'index.html'), 'utf8')
+    .replace(/ *<!-- IF ([A-Z_]+) -->\n([\s\S]*?) *<!-- END IF -->\n/g, (_, key, body) => (get(key) ? body : ''));
+  let html = fill(template);
   html = html.replace('{{AREA_LIST}}', () => areas.map((a) => `<li>${escapeHtml(a)}</li>`).join(''));
   html = html.replace('{{SCHEMA_JSON}}', () => buildSchema(html, areas, photo));
   fs.writeFileSync(path.join(DIST, 'index.html'), html);

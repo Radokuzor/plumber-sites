@@ -29,7 +29,7 @@ Set in Cloudflare Pages under Settings > Environment variables:
 | `PHONE_RAW` | 5125458898 (any US format) |
 | `FULL_ADDRESS` | Pflugerville, TX 78660 |
 | `SERVICE_AREAS` | Pflugerville, Round Rock, Hutto |
-| `LICENSE_NUMBER` | the plumber's Texas license number |
+| `LICENSE_NUMBER` | the plumber's Texas license number (the license FAQ is hidden until this is set) |
 | `LATITUDE`, `LONGITUDE` | 30.4394, -97.6200 |
 | `STREET_ADDRESS` | optional |
 | `HOURS_DISPLAY` | optional, defaults to "Open 24/7" |
