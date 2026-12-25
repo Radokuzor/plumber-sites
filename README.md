@@ -16,3 +16,22 @@ You can point **all 6 Cloudflare Pages projects** to this **single GitHub reposi
 - `/img`: the hero photo, copied from Unsplash during the build. If that download fails, the page links to Unsplash instead.
 
 Leave `STREET_ADDRESS` empty for a service-area business: the page then says "Based in CITY" and no street address is published. Separate the towns in `SERVICE_AREAS` with commas.
+
+## Settings for each site
+Set in Cloudflare Pages under Settings > Environment variables:
+
+| Variable | Example |
+| --- | --- |
+| `SITE_NAME` | Austin Plumbing Services, Pflugerville |
+| `DOMAIN` | austinplumbingpflugerville.com |
+| `CITY` | Pflugerville |
+| `ZIP` | 78660 |
+| `PHONE_RAW` | 5125458898 (any US format) |
+| `FULL_ADDRESS` | Pflugerville, TX 78660 |
+| `SERVICE_AREAS` | Pflugerville, Round Rock, Hutto |
+| `LICENSE_NUMBER` | the plumber's Texas license number |
+| `LATITUDE`, `LONGITUDE` | 30.4394, -97.6200 |
+| `STREET_ADDRESS` | optional |
+| `HOURS_DISPLAY` | optional, defaults to "Open 24/7" |
+
+Filled in automatically, so remove them from Cloudflare: `STATE` (Texas), `EMAIL` (admin@ the domain), `RESPONSE_TIME` (Under 60 minutes) and `PHONE_DISPLAY` (from `PHONE_RAW`).

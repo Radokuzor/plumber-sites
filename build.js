@@ -23,6 +23,23 @@ if (fs.existsSync(envPath)) {
   }
 }
 
+// Same rules for every site. These replace anything set in Cloudflare, except HOURS_DISPLAY, which is only a default.
+function applySiteRules() {
+  env.DOMAIN = (env.DOMAIN || '').trim().toLowerCase().replace(/^https?:\/\//, '').replace(/\/.*$/, '');
+  if (!env.DOMAIN) throw new Error('DOMAIN is not set. Example: austinplumbingpflugerville.com');
+  env.STATE = 'TX';
+  env.STATE_NAME = 'Texas';
+  env.EMAIL = `admin@${env.DOMAIN.replace(/^www\./, '')}`;
+  env.RESPONSE_TIME = 'Under 60 minutes';
+  env.HOURS_DISPLAY = (env.HOURS_DISPLAY || '').trim() || 'Open 24/7';
+
+  // PHONE_RAW is the only phone setting. Any US format works: 5125458898, 512-545-8898, +1 (512) 545-8898
+  const digits = (env.PHONE_RAW || '').replace(/\D/g, '').replace(/^1(?=\d{10}$)/, '');
+  if (digits.length !== 10) throw new Error(`PHONE_RAW must be a 10-digit US number. Got: "${env.PHONE_RAW || ''}"`);
+  env.PHONE_RAW = `+1${digits}`;
+  env.PHONE_DISPLAY = `${digits.slice(0, 3)}-${digits.slice(3, 6)}-${digits.slice(6)}`;
+}
+
 const escapeHtml = (s) => String(s).replace(/&(?!#?\w+;)/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 const toText = (html) => html.replace(/<[^>]+>/g, '').replace(/&amp;/g, '&').replace(/&lt;/g, '<').replace(/&gt;/g, '>')
   .replace(/&quot;/g, '"').replace(/&bull;/g, '•').replace(/\s+/g, ' ').trim();
@@ -87,6 +104,7 @@ function buildSchema(html, areas, photo) {
 }
 
 async function build() {
+  applySiteRules();
   fs.rmSync(DIST, { recursive: true, force: true });
   fs.mkdirSync(DIST, { recursive: true });
   fs.cpSync(path.join(SRC, 'fonts'), path.join(DIST, 'fonts'), { recursive: true });
