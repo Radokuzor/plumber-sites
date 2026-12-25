@@ -4,28 +4,52 @@ const path = require('path');
 const SRC = path.join(__dirname, 'src');
 const DIST = path.join(__dirname, 'dist');
 
-// Hero photo: Timur Shakerzianov, Unsplash License (unsplash.com/photos/c314Gh8dXAo)
-const PHOTO = 'https://images.unsplash.com/photo-1676210134188-4c05dd172f89';
+const PHOTOS = path.join(__dirname, 'photos');
 const PHOTO_WIDTHS = [480, 800, 1200, 1800];
 
-// 1. Settings: Cloudflare environment variables first, then a local .env file
-const env = { ...process.env };
-const envPath = path.join(__dirname, '.env');
-if (fs.existsSync(envPath)) {
-  for (const line of fs.readFileSync(envPath, 'utf8').split('\n')) {
+// Built-in stock photos by Timur Shakerzianov, free under the Unsplash License
+const UNSPLASH = 'https://images.unsplash.com/photo-';
+const STOCK = {
+  'sink-1': { id: '1676210134188-4c05dd172f89', focus: '100% 40%', alt: 'Plumber working on the drain pipe under a sink' },
+  'sink-2': { id: '1676210133055-eab6ef033ce3', focus: '60% 45%', alt: 'Plumber in a red shirt fitting a drain trap in a sink cabinet' },
+  'sink-3': { id: '1676210134190-3f2c0d5cf58d', focus: '60% 40%', alt: 'Plumber tightening a sink drain by hand' },
+  toilet: { id: '1676210134050-6f12c6898395', focus: '60% 3%', alt: 'Plumber in work gloves fitting a toilet flush plate' },
+};
+
+const THEMES = {
+  blue: { tile: '#e3eef3', ink: '#10283d', muted: '#48606f', line: '#c3d5de', cold: '#1762b5', hot: '#c9302c', 'hot-dark': '#a32320', soil: '#35566c', pale: '#bfd2de' },
+  green: { tile: '#e4efe7', ink: '#14302a', muted: '#48625a', line: '#c1d6c9', cold: '#14713f', hot: '#b5450b', 'hot-dark': '#8f3608', soil: '#3c5f52', pale: '#c0d8cc' },
+  maroon: { tile: '#f3e9ec', ink: '#341a24', muted: '#6b5159', line: '#dfcbd1', cold: '#8a2140', hot: '#155fa8', 'hot-dark': '#0f4880', soil: '#61404c', pale: '#dfc9d1' },
+  slate: { tile: '#ebedf0', ink: '#1d242d', muted: '#545f6b', line: '#cdd3da', cold: '#35506e', hot: '#b84700', 'hot-dark': '#933900', soil: '#4a5663', pale: '#c9d0d8' },
+};
+
+// Settings, strongest first: sites/<domain>.env, then Cloudflare or a local .env, then src/defaults.env
+function readEnvFile(file) {
+  const out = {};
+  if (!fs.existsSync(file)) return out;
+  for (const line of fs.readFileSync(file, 'utf8').replace(/^\uFEFF/, '').split(/\r?\n/)) {
     const trimmed = line.trim();
     const eq = trimmed.indexOf('=');
     if (!trimmed || trimmed.startsWith('#') || eq === -1) continue;
-    const key = trimmed.slice(0, eq).trim();
     let val = trimmed.slice(eq + 1).trim();
-    if (/^(["']).*\1$/.test(val)) val = val.slice(1, -1);
-    if (!(key in env)) env[key] = val;
+    if (val.length > 1 && /^(["']).*\1$/.test(val)) val = val.slice(1, -1);
+    if (val) out[trimmed.slice(0, eq).trim()] = val;
   }
+  return out;
 }
+const cleanDomain = (d) => (d || '').trim().toLowerCase().replace(/^https?:\/\//, '').replace(/\/.*$/, '');
+const base = { ...readEnvFile(path.join(__dirname, '.env')), ...process.env };
+const siteFile = `${cleanDomain(base.DOMAIN).replace(/^www\./, '')}.env`;
+const site = readEnvFile(path.join(__dirname, 'sites', siteFile));
+const env = {
+  ...readEnvFile(path.join(SRC, 'defaults.env')),
+  ...Object.fromEntries(Object.entries(base).filter(([, v]) => v !== '')),
+  ...site,
+};
 
 // Same rules for every site. These replace anything set in Cloudflare, except HOURS_DISPLAY, which is only a default.
 function applySiteRules() {
-  env.DOMAIN = (env.DOMAIN || '').trim().toLowerCase().replace(/^https?:\/\//, '').replace(/\/.*$/, '');
+  env.DOMAIN = cleanDomain(env.DOMAIN);
   if (!env.DOMAIN) throw new Error('DOMAIN is not set. Example: austinplumbingpflugerville.com');
   env.STATE = 'TX';
   env.STATE_NAME = 'Texas';
@@ -45,26 +69,113 @@ const toText = (html) => html.replace(/<[^>]+>/g, '').replace(/&amp;/g, '&').rep
   .replace(/&quot;/g, '"').replace(/&bull;/g, '•').replace(/\s+/g, ' ').trim();
 const get = (key) => (env[key] || '').trim();
 
-// 2. Copy the hero photo onto this site so it loads from the same server as the page.
-//    If the download fails, the page uses the Unsplash address and the build still succeeds.
-async function getPhoto() {
-  const remote = (w) => `${PHOTO}?fm=webp&fit=crop&q=62&w=${w}`;
-  const social = `${PHOTO}?fm=jpg&fit=crop&crop=right&q=72&w=1200&h=630`;
-  try {
-    const download = async (url) => {
-      const res = await fetch(url, { signal: AbortSignal.timeout(20000) });
-      if (!res.ok || !(res.headers.get('content-type') || '').startsWith('image/')) throw new Error(`HTTP ${res.status}`);
-      return Buffer.from(await res.arrayBuffer());
-    };
-    const files = await Promise.all([...PHOTO_WIDTHS.map(remote), social].map(download));
-    fs.mkdirSync(path.join(DIST, 'img'), { recursive: true });
-    PHOTO_WIDTHS.forEach((w, i) => fs.writeFileSync(path.join(DIST, 'img', `plumber-${w}.webp`), files[i]));
-    fs.writeFileSync(path.join(DIST, 'img', 'social.jpg'), files[files.length - 1]);
-    return { url: (w) => `/img/plumber-${w}.webp`, social: `https://${get('DOMAIN')}/img/social.jpg` };
-  } catch (err) {
-    console.warn(`Warning: could not copy the hero photo (${err.message}). Using the Unsplash address instead.`);
-    return { url: remote, social };
+// Puts settings into page text. Text may contain other settings, such as {{CITY}}.
+const expand = (value, depth = 0) => escapeHtml(value).replace(/\{\{([A-Z0-9_]+)\}\}/g, (m, key) => (key in env && depth < 5 ? expand(env[key], depth + 1) : m));
+const text = (key) => expand(get(key));
+const paragraphs = (key) => text(key).split('\\n').map((p) => p.trim()).filter(Boolean).map((p) => `<p>${p}</p>`).join('\n          ');
+const numbered = (prefix, field, max) => Array.from({ length: max }, (_, i) => i + 1).filter((n) => get(`${prefix}_${n}_${field}`));
+
+async function download(url) {
+  const res = await fetch(url, { signal: AbortSignal.timeout(20000) });
+  if (!res.ok || !(res.headers.get('content-type') || '').startsWith('image/')) throw new Error(`HTTP ${res.status}`);
+  return Buffer.from(await res.arrayBuffer());
+}
+
+// 2. Photos: saves web-sized copies in dist/img. The value is a stock name, a file in /photos, or an image address.
+async function addPhoto(value, name, setting) {
+  fs.mkdirSync(path.join(DIST, 'img'), { recursive: true });
+  const save = (file, data) => fs.writeFileSync(path.join(DIST, file), data);
+  const result = (url, widths, social) => ({ url, srcset: widths.map((w) => `${url(w)} ${w}w`).join(', '), social });
+  const local = (w) => `/img/${name}-${w}.webp`;
+  const localSocial = `/img/${name}-social.jpg`;
+  const site = `https://${env.DOMAIN}`;
+
+  const unsplash = STOCK[value] ? UNSPLASH + STOCK[value].id : value.startsWith(UNSPLASH) ? value.split('?')[0] : null;
+  if (unsplash) {
+    const remote = (w) => `${unsplash}?fm=webp&fit=crop&q=62&w=${w}`;
+    const remoteSocial = `${unsplash}?fm=jpg&fit=crop&crop=right&q=72&w=1200&h=630`;
+    try {
+      const files = await Promise.all([...PHOTO_WIDTHS.map(remote), remoteSocial].map(download));
+      PHOTO_WIDTHS.forEach((w, i) => save(local(w), files[i]));
+      save(localSocial, files[files.length - 1]);
+      return result(local, PHOTO_WIDTHS, site + localSocial);
+    } catch (err) {
+      console.warn(`Warning: could not copy ${setting} (${err.message}). Using the Unsplash address instead.`);
+      return result(remote, PHOTO_WIDTHS, remoteSocial);
+    }
   }
+
+  let data;
+  if (/^https?:\/\//.test(value)) {
+    if (/\/\/(www\.)?(unsplash|pexels)\.com\//.test(value)) {
+      throw new Error(`${setting} is a link to a web page, not a picture. Download the photo, upload it to the photos folder and use its file name.`);
+    }
+    try { data = await download(value); } catch (err) { throw new Error(`${setting}: could not load ${value} (${err.message})`); }
+  } else {
+    const file = path.join(PHOTOS, path.basename(value));
+    if (!fs.existsSync(file)) throw new Error(`${setting}: "${value}" is not in the photos folder. The stock photos are: ${Object.keys(STOCK).join(', ')}`);
+    data = fs.readFileSync(file);
+  }
+
+  let sharp;
+  try { sharp = require('sharp'); } catch { /* handled below */ }
+  if (!sharp) {
+    console.warn(`Warning: could not resize ${setting}, using the original file.`);
+    const original = `/img/${name}${path.extname(value.split('?')[0]).toLowerCase() || '.jpg'}`;
+    save(original, data);
+    return result(() => original, [1200], site + original);
+  }
+  await Promise.all(PHOTO_WIDTHS.map((w) => sharp(data).rotate().resize({ width: w, withoutEnlargement: true }).webp({ quality: 72 }).toFile(path.join(DIST, local(w)))));
+  await sharp(data).rotate().resize(1200, 630, { fit: 'cover', position: 'attention' }).jpeg({ quality: 76 }).toFile(path.join(DIST, localSocial));
+  return result(local, PHOTO_WIDTHS, site + localSocial);
+}
+
+// Sections built from the site's own settings. Each one appears only when it has content.
+async function buildSections() {
+  const image = async (setting, name, alt, cls) => {
+    if (!get(setting)) return '';
+    const p = await addPhoto(get(setting), name, setting);
+    return `<img${cls ? ` class="${cls}"` : ''} src="${escapeHtml(p.url(800))}" srcset="${escapeHtml(p.srcset)}" sizes="(max-width: 860px) 100vw, 560px" width="800" height="600" loading="lazy" decoding="async" alt="${alt}">`;
+  };
+  const section = (id, cls, inner) => `    <section id="${id}" class="band${cls}">\n      <div class="container">\n${inner}\n      </div>\n    </section>\n\n`;
+  const split = (left, right) => `        <div class="split">\n          <div>${left}</div>\n          <div class="prose">\n          ${right}\n          </div>\n        </div>`;
+  const out = { ABOUT_SECTION: '', JOBS_SECTION: '', LOCAL_SECTION: '', REVIEWS_SECTION: '' };
+
+  const ids = ['emergency', 'water-heaters', 'drains', 'leaks', 'fixtures', 'repiping', 'service-7', 'service-8'];
+  out.SERVICE_LIST = numbered('SERVICE', 'TITLE', 8).map((n) => `          <li id="${ids[n - 1]}"${n === 1 ? ' class="urgent"' : ''}>
+            <h3>${text(`SERVICE_${n}_TITLE`)}</h3>
+            <p>${text(`SERVICE_${n}_TEXT`)}</p>
+          </li>`).join('\n');
+
+  if (get('ABOUT_TEXT')) {
+    const title = text('ABOUT_TITLE') || 'Meet your plumber';
+    out.ABOUT_SECTION = section('about', '', split(`<h2>${title}</h2>${await image('ABOUT_PHOTO', 'about', title, 'about-photo')}`, paragraphs('ABOUT_TEXT')));
+  }
+  const jobs = numbered('JOB', 'TITLE', 6);
+  if (jobs.length) {
+    const items = await Promise.all(jobs.map(async (n) => {
+      const title = text(`JOB_${n}_TITLE`);
+      return `          <li>${await image(`JOB_${n}_PHOTO`, `job-${n}`, title)}<h3>${title}</h3><p>${text(`JOB_${n}_TEXT`)}</p></li>`;
+    }));
+    out.JOBS_SECTION = section('jobs', '', `        <h2>${text('JOBS_TITLE') || `Recent Jobs Around ${text('CITY')}`}</h2>\n        <ul class="jobs">\n${items.join('\n')}\n        </ul>`);
+  }
+  if (get('LOCAL_TEXT')) {
+    out.LOCAL_SECTION = section('local', '', split(`<h2>${text('LOCAL_TITLE') || `Plumbing Advice for ${text('CITY')} Homes`}</h2>`, paragraphs('LOCAL_TEXT')));
+  }
+  const reviews = numbered('REVIEW', 'TEXT', 6);
+  if (reviews.length) {
+    const items = reviews.map((n) => {
+      const source = text(`REVIEW_${n}_SOURCE`);
+      return `          <li><blockquote>${text(`REVIEW_${n}_TEXT`)}</blockquote><cite>${[text(`REVIEW_${n}_NAME`), source && `${source} review`].filter(Boolean).join(', ')}</cite></li>`;
+    });
+    out.REVIEWS_SECTION = section('reviews', ' reviews', `        <h2>${text('REVIEWS_TITLE') || 'What Customers Say'}</h2>\n        <ul>\n${items.join('\n')}\n        </ul>`);
+  }
+  out.CUSTOM_FAQS = numbered('FAQ', 'Q', 8).map((n) => `          <details>
+            <summary>${text(`FAQ_${n}_Q`)}</summary>
+            <p>${text(`FAQ_${n}_A`)}</p>
+          </details>
+`).join('');
+  return out;
 }
 
 // 3. Structured data, read from the finished page so it always matches what visitors see
@@ -110,28 +221,38 @@ async function build() {
   fs.cpSync(path.join(SRC, 'fonts'), path.join(DIST, 'fonts'), { recursive: true });
   fs.copyFileSync(path.join(SRC, 'favicon.svg'), path.join(DIST, 'favicon.svg'));
 
-  const photo = await getPhoto();
   const areas = [...new Set([get('CITY'), ...get('SERVICE_AREAS').split(/,|&|\s+and\s+/).map((a) => a.trim().replace(/^and\s+/, ''))])].filter(Boolean);
+  const theme = THEMES[get('THEME').toLowerCase()];
+  if (!theme) throw new Error(`THEME "${get('THEME')}" is not available. Choose: ${Object.keys(THEMES).join(', ')}`);
+  const stock = STOCK[get('HERO_PHOTO')] || {};
+  const focus = { left: '0% 40%', center: '50% 40%', right: '100% 40%', top: '50% 0%', bottom: '50% 100%' };
+  const photo = await addPhoto(get('HERO_PHOTO'), 'hero', 'HERO_PHOTO');
 
-  // Values worked out from the settings, so no new variables are needed in Cloudflare
-  const extra = {
-    BASE_LINE: get('STREET_ADDRESS') ? `Based at ${get('FULL_ADDRESS')}` : `Based in ${get('CITY')}`,
-    PHOTO_SRC: photo.url(1200),
-    PHOTO_SRCSET: PHOTO_WIDTHS.map((w) => `${photo.url(w)} ${w}w`).join(', '),
-    SOCIAL_IMAGE: photo.social,
+  // Worked out from the settings
+  env.BASE_LINE = get('STREET_ADDRESS') ? `Based at ${get('FULL_ADDRESS')}` : `Based in ${get('CITY')}`;
+  env.HERO_SIDE = get('HERO_SIDE').toLowerCase() === 'left' ? 'left' : 'right';
+  env.HERO_PHOTO_ALT = get('HERO_PHOTO_ALT') || stock.alt || `Plumber at work in ${get('CITY')}`;
+  env.PHOTO_SRC = photo.url(1200);
+  env.PHOTO_SRCSET = photo.srcset;
+  env.SOCIAL_IMAGE = photo.social;
+  const ready = {
+    THEME_CSS: ['      --porcelain: #ffffff;', ...Object.entries(theme).map(([k, v]) => `      --${k}: ${v};`)].join('\n'),
+    HERO_POSITION: focus[get('HERO_PHOTO_FOCUS').toLowerCase()] || stock.focus || '50% 40%',
+    ...(await buildSections()),
   };
 
   const missing = new Set();
   const fill = (template) => template.replace(/\{\{([A-Z0-9_]+)\}\}/g, (match, key) => {
     if (key === 'SCHEMA_JSON' || key === 'AREA_LIST') return match;
-    const val = key in extra ? extra[key] : env[key];
-    if (val === undefined) { missing.add(key); return match; }
-    return escapeHtml(val);
+    if (key in ready) return ready[key];
+    if (!(key in env)) { missing.add(key); return match; }
+    return expand(env[key]);
   });
 
-  // Sections marked IF SETTING are left out until that setting has a value
+  // Parts marked IF or UNLESS depend on whether that setting has a value
   const template = fs.readFileSync(path.join(SRC, 'index.html'), 'utf8')
-    .replace(/ *<!-- IF ([A-Z_]+) -->\n([\s\S]*?) *<!-- END IF -->\n/g, (_, key, body) => (get(key) ? body : ''));
+    .replace(/ *<!-- IF ([A-Z_]+) -->\n([\s\S]*?) *<!-- END IF -->\n/g, (_, key, body) => (get(key) ? body : ''))
+    .replace(/ *<!-- UNLESS ([A-Z_]+) -->\n([\s\S]*?) *<!-- END UNLESS -->\n/g, (_, key, body) => (/^(yes|true|1|on)$/i.test(get(key)) ? '' : body));
   let html = fill(template);
   html = html.replace('{{AREA_LIST}}', () => areas.map((a) => `<li>${escapeHtml(a)}</li>`).join(''));
   html = html.replace('{{SCHEMA_JSON}}', () => buildSchema(html, areas, photo));
@@ -163,6 +284,7 @@ https://:project.pages.dev/*
 `);
 
   if (missing.size) console.warn(`Warning: missing settings: ${[...missing].join(', ')}`);
+  console.log(Object.keys(site).length ? `Used sites/${siteFile}` : `No sites/${siteFile} yet, so this site uses the standard wording`);
   console.log(`Built ${get('SITE_NAME') || 'site'} (${get('DOMAIN') || 'no domain'})`);
 }
 

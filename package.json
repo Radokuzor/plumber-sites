@@ -4,5 +4,8 @@
   "private": true,
   "scripts": {
     "build": "node build.js"
+  },
+  "optionalDependencies": {
+    "sharp": "^0.35.0"
   }
 }

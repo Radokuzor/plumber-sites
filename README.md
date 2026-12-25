@@ -17,8 +17,21 @@ You can point **all 6 Cloudflare Pages projects** to this **single GitHub reposi
 
 Leave `STREET_ADDRESS` empty for a service-area business: the page then says "Based in CITY" and no street address is published. Separate the towns in `SERVICE_AREAS` with commas.
 
+## Making each site different
+Each site has its own settings file in the `sites` folder, named after its domain. Example: `sites/austinplumbingpflugerville.com.env`.
+
+1. Open `sites/_template.env` on GitHub and copy its contents.
+2. Create a new file called `sites/<domain>.env` and paste them in. The name must match the `DOMAIN` setting in Cloudflare, without `www`.
+3. Fill in the lines you want, remove the `# ` in front of them, and commit to `main`. Cloudflare rebuilds the sites automatically.
+
+You can change colors, photos, headlines, services, questions, local advice, the plumber's details, recent jobs and reviews. Anything you leave out uses the standard wording in `src/defaults.env`.
+
+**Your own photos:** upload them to the `photos` folder and use the file name, for example `HERO_PHOTO=my-photo.jpg`. They are resized automatically.
+
+If something is wrong, such as a misspelled photo name, the build stops with a message and the live site stays as it was.
+
 ## Settings for each site
-Set in Cloudflare Pages under Settings > Environment variables:
+Set these in Cloudflare, or in the site's file in `sites` (`DOMAIN` must stay in Cloudflare):
 
 | Variable | Example |
 | --- | --- |
