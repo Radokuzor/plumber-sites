@@ -7,19 +7,22 @@ const DIST = path.join(__dirname, 'dist');
 const PHOTOS = path.join(__dirname, 'photos');
 const PHOTO_WIDTHS = [480, 800, 1200, 1800];
 
-// Built-in stock photos by Timur Shakerzianov, free under the Unsplash License
+// Built-in stock photos, free under the Unsplash License. By Timur Shakerzianov, except bathroom (bhagya laxmi) and water-heater (Marian Florinel Condruz)
 const UNSPLASH = 'https://images.unsplash.com/photo-';
 const STOCK = {
   'sink-1': { id: '1676210134188-4c05dd172f89', focus: '100% 40%', alt: 'Plumber working on the drain pipe under a sink' },
   'sink-2': { id: '1676210133055-eab6ef033ce3', focus: '60% 45%', alt: 'Plumber in a red shirt fitting a drain trap in a sink cabinet' },
   'sink-3': { id: '1676210134190-3f2c0d5cf58d', focus: '60% 40%', alt: 'Plumber tightening a sink drain by hand' },
   toilet: { id: '1676210134050-6f12c6898395', focus: '60% 3%', alt: 'Plumber in work gloves fitting a toilet flush plate' },
+  bathroom: { id: '1749532125405-70950966b0e5', focus: '62% 40%', alt: 'Plumber in overalls working on bathroom pipes with a toolbox beside him' },
+  'water-heater': { id: '1620653713380-7a34b773fef8', focus: '70% 40%', alt: 'Hand tightening a water heater pipe with pliers' },
 };
 
 const THEMES = {
   blue: { tile: '#e3eef3', ink: '#10283d', muted: '#48606f', line: '#c3d5de', cold: '#1762b5', hot: '#c9302c', 'hot-dark': '#a32320', soil: '#35566c', pale: '#bfd2de' },
   green: { tile: '#e4efe7', ink: '#14302a', muted: '#48625a', line: '#c1d6c9', cold: '#14713f', hot: '#b5450b', 'hot-dark': '#8f3608', soil: '#3c5f52', pale: '#c0d8cc' },
   maroon: { tile: '#f3e9ec', ink: '#341a24', muted: '#6b5159', line: '#dfcbd1', cold: '#8a2140', hot: '#155fa8', 'hot-dark': '#0f4880', soil: '#61404c', pale: '#dfc9d1' },
+  teal: { tile: '#e0f0ef', ink: '#0f2e33', muted: '#45626a', line: '#bcd7d6', cold: '#0b6a73', hot: '#a8325e', 'hot-dark': '#85254a', soil: '#365e63', pale: '#bbd6d8' },
   slate: { tile: '#ebedf0', ink: '#1d242d', muted: '#545f6b', line: '#cdd3da', cold: '#35506e', hot: '#b84700', 'hot-dark': '#933900', soil: '#4a5663', pale: '#c9d0d8' },
 };
 
