@@ -121,6 +121,11 @@
     .hero-copy .lead { margin: 22px 0 32px; }
     .licensed { font-weight: 600; margin-bottom: 14px; color: var(--cold); }
 
+    .photo-hero { position: relative; }
+    .photo-hero .hero-copy { max-width: min(468px, calc(48vw - 56px)); padding: 104px 0 112px; }
+    .hero-photo { position: absolute; inset: 0 0 0 auto; width: 52%; height: 100%; object-fit: cover; object-position: 100% 40%; background: #35566c; }
+    .service-body { padding-top: 64px; padding-bottom: 96px; }
+
     /* House cutaway */
     .house { display: block; width: 100%; height: auto; overflow: visible; }
     .house text { font-family: var(--body); font-weight: 600; font-size: 17px; fill: var(--ink); }
@@ -152,7 +157,7 @@
     .band h2 + .lead { margin-top: 14px; }
 
     /* Services */
-    .service-list { list-style: none; display: grid; grid-template-columns: 1fr 1fr; column-gap: 64px; margin: 44px 0 48px; }
+    .service-list { list-style: none; display: grid; grid-template-columns: 1fr 1fr; column-gap: 64px; margin: 0 0 48px; }
     .service-list li { padding: 26px 0 28px; border-top: 2px solid var(--line); }
     .service-list li:target { border-top-color: var(--cold); box-shadow: inset 0 4px 0 var(--cold); }
     .service-list p { color: var(--muted); margin-top: 8px; max-width: 32em; }
@@ -203,7 +208,9 @@
 
     @media (max-width: 860px) {
       .hero-grid { grid-template-columns: 1fr; gap: 0; }
-      .hero-copy { padding: 48px 0 32px; }
+      .hero-copy, .photo-hero .hero-copy { max-width: none; padding: 48px 0 32px; }
+      .hero-photo { position: static; display: block; width: 100%; height: auto; aspect-ratio: 4 / 3; max-height: 520px; }
+      .service-body { padding-top: 40px; padding-bottom: 64px; }
       .house { max-width: 560px; margin: 0 auto; }
       .facts-grid { grid-template-columns: 1fr 1fr; }
       .band { padding: 64px 0; }
@@ -242,8 +249,8 @@
 
   <main>
     <!-- Hero -->
-    <section class="hero">
-      <div class="container hero-grid">
+    <section class="hero photo-hero">
+      <div class="container">
         <div class="hero-copy">
           <p class="licensed">Licensed Plumbers in {{CITY}}, {{STATE}}</p>
           <h1>Fast, Reliable Plumbing Service in {{CITY}}</h1>
@@ -256,6 +263,30 @@
           </div>
         </div>
 
+
+      </div>
+      <!-- Photo: Timur Shakerzianov, Unsplash License. unsplash.com/photos/c314Gh8dXAo -->
+      <img class="hero-photo" src="https://images.unsplash.com/photo-1676210134188-4c05dd172f89?auto=format&amp;fit=crop&amp;q=75&amp;w=1200" srcset="https://images.unsplash.com/photo-1676210134188-4c05dd172f89?auto=format&amp;fit=crop&amp;q=75&amp;w=800 800w, https://images.unsplash.com/photo-1676210134188-4c05dd172f89?auto=format&amp;fit=crop&amp;q=75&amp;w=1200 1200w, https://images.unsplash.com/photo-1676210134188-4c05dd172f89?auto=format&amp;fit=crop&amp;q=75&amp;w=1800 1800w" sizes="(max-width: 860px) 100vw, 55vw" width="1200" height="900" fetchpriority="high" alt="Plumber working on the drain pipe under a sink">
+    </section>
+
+    <!-- Facts -->
+    <section class="facts" aria-label="Why call us">
+      <div class="container facts-grid">
+        <div class="fact"><strong>{{RESPONSE_TIME}}</strong><span>Local {{CITY}} dispatch</span></div>
+        <div class="fact"><strong>Friendly Service</strong><span>Clean workmanship</span></div>
+        <div class="fact"><strong>10+ Years</strong><span>Serving {{CITY}} &amp; {{STATE}}</span></div>
+        <div class="fact"><strong>Upfront Pricing</strong><span>Approved before work starts</span></div>
+      </div>
+    </section>
+
+    <!-- Services -->
+    <section id="services">
+      <div class="hero">
+        <div class="container hero-grid">
+          <div class="hero-copy">
+            <h2>Plumbing Services</h2>
+            <p class="lead">Complete residential and light commercial plumbing handled right the first time.</p>
+          </div>
         <!-- Cutaway house: labels link to the matching service -->
         <svg class="house" viewBox="0 0 520 500" role="group" aria-label="Cutaway of a house showing its water and drain pipes">
           <!-- soil -->
@@ -296,24 +327,9 @@
           <a href="#drains" class="on-soil"><text x="60" y="450">Drains and sewer</text></a>
           <a href="#leaks" class="on-soil"><text x="398" y="472">Slab leaks</text></a>
         </svg>
+        </div>
       </div>
-    </section>
-
-    <!-- Facts -->
-    <section class="facts" aria-label="Why call us">
-      <div class="container facts-grid">
-        <div class="fact"><strong>{{RESPONSE_TIME}}</strong><span>Local {{CITY}} dispatch</span></div>
-        <div class="fact"><strong>Friendly Service</strong><span>Clean workmanship</span></div>
-        <div class="fact"><strong>10+ Years</strong><span>Serving {{CITY}} &amp; {{STATE}}</span></div>
-        <div class="fact"><strong>Upfront Pricing</strong><span>Approved before work starts</span></div>
-      </div>
-    </section>
-
-    <!-- Services -->
-    <section id="services" class="band">
-      <div class="container">
-        <h2>Plumbing Services</h2>
-        <p class="lead">Complete residential and light commercial plumbing handled right the first time.</p>
+      <div class="container service-body">
 
         <ul class="service-list">
           <li class="urgent" id="emergency">
