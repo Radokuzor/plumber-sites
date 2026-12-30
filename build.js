@@ -8,7 +8,7 @@ const DIST = path.join(__dirname, 'dist');
 const PHOTOS = path.join(__dirname, 'photos');
 const PHOTO_WIDTHS = [480, 800, 1200, 1800];
 
-// Built-in stock photos, free under the Unsplash License. By Timur Shakerzianov, except thumbs-up (Bangun Stock Production), bathroom (bhagya laxmi) and water-heater (Marian Florinel Condruz)
+// Built-in stock photos, free under the Unsplash License (pump: Pexels License). By Timur Shakerzianov, except thumbs-up (Bangun Stock Production), bathroom (bhagya laxmi) and water-heater (Marian Florinel Condruz)
 const UNSPLASH = 'https://images.unsplash.com/photo-';
 const STOCK = {
   'sink-1': { id: '1676210134188-4c05dd172f89', focus: '100% 40%', alt: 'Plumber working on the drain pipe under a sink' },
@@ -16,6 +16,7 @@ const STOCK = {
   'sink-3': { id: '1676210134190-3f2c0d5cf58d', focus: '60% 40%', alt: 'Plumber tightening a sink drain by hand' },
   toilet: { id: '1676210134050-6f12c6898395', focus: '60% 3%', alt: 'Plumber in work gloves fitting a toilet flush plate' },
   'thumbs-up': { id: '1649769069590-268b0b994462', focus: '48% 0%', crop: 'top', alt: 'Smiling repairman in a work uniform holding wrenches and giving a thumbs up' },
+  pump: { pexels: '35290675', focus: '50% 34%', alt: 'Plumber connecting a pipe to a water pump' },
   bathroom: { id: '1749532125405-70950966b0e5', focus: '62% 40%', alt: 'Plumber in overalls working on bathroom pipes with a toolbox beside him' },
   'water-heater': { id: '1620653713380-7a34b773fef8', focus: '70% 40%', alt: 'Hand tightening a water heater pipe with pliers' },
 };
@@ -25,6 +26,7 @@ const THEMES = {
   green: { tile: '#e4efe7', ink: '#14302a', muted: '#48625a', line: '#c1d6c9', cold: '#14713f', hot: '#b5450b', 'hot-dark': '#8f3608', soil: '#3c5f52', pale: '#c0d8cc' },
   maroon: { tile: '#f3e9ec', ink: '#341a24', muted: '#6b5159', line: '#dfcbd1', cold: '#8a2140', hot: '#155fa8', 'hot-dark': '#0f4880', soil: '#61404c', pale: '#dfc9d1' },
   teal: { tile: '#e0f0ef', ink: '#0f2e33', muted: '#45626a', line: '#bcd7d6', cold: '#0b6a73', hot: '#a8325e', 'hot-dark': '#85254a', soil: '#365e63', pale: '#bbd6d8' },
+  indigo: { tile: '#e9e9f5', ink: '#1f1c3d', muted: '#565372', line: '#cfcee4', cold: '#46409e', hot: '#b0430b', 'hot-dark': '#8a3307', soil: '#4b4873', pale: '#cbcae3' },
   slate: { tile: '#ebedf0', ink: '#1d242d', muted: '#545f6b', line: '#cdd3da', cold: '#35506e', hot: '#b84700', 'hot-dark': '#933900', soil: '#4a5663', pale: '#c9d0d8' },
 };
 
@@ -44,8 +46,15 @@ function readEnvFile(file) {
 }
 const cleanDomain = (d) => (d || '').trim().toLowerCase().replace(/^https?:\/\//, '').replace(/\/.*$/, '');
 const base = { ...readEnvFile(path.join(__dirname, '.env')), ...process.env };
+const SITES = path.join(__dirname, 'sites');
+// The site is found by DOMAIN. If Cloudflare has no DOMAIN, it is found by the Cloudflare project name instead.
+const project = (process.env.WRANGLER_CI_OVERRIDE_NAME || '').trim();
+const byProject = !cleanDomain(base.DOMAIN) && project
+  ? fs.readdirSync(SITES).find((f) => f.endsWith('.env') && !f.startsWith('_') && readEnvFile(path.join(SITES, f)).CLOUDFLARE_PROJECT === project)
+  : undefined;
+if (byProject) base.DOMAIN = byProject.replace(/\.env$/, '');
 const siteFile = `${cleanDomain(base.DOMAIN).replace(/^www\./, '')}.env`;
-const site = readEnvFile(path.join(__dirname, 'sites', siteFile));
+const site = readEnvFile(path.join(SITES, siteFile));
 const env = {
   ...readEnvFile(path.join(SRC, 'defaults.env')),
   ...Object.fromEntries(Object.entries(base).filter(([, v]) => v !== '')),
@@ -114,21 +123,23 @@ async function addPhoto(value, slot, setting) {
   fs.mkdirSync(path.join(DIST, 'img'), { recursive: true });
   const save = (file, data) => fs.writeFileSync(path.join(DIST, file), data);
   const result = (url, widths, social) => ({ url, srcset: widths.map((w) => `${url(w)} ${w}w`).join(', '), social });
-  const local = (w) => `/img/${name}-${w}.webp`;
+  const local = (w) => `/img/${name}-${w}.${(STOCK[value] || {}).pexels ? 'jpg' : 'webp'}`;
   const localSocial = `/img/${name}-social.jpg`;
   const site = `https://${env.DOMAIN}`;
 
-  const unsplash = STOCK[value] ? UNSPLASH + STOCK[value].id : value.startsWith(UNSPLASH) ? value.split('?')[0] : null;
+  const stock = STOCK[value] || {};
+  const pexels = stock.pexels && `https://images.pexels.com/photos/${stock.pexels}/pexels-photo-${stock.pexels}.jpeg`;
+  const unsplash = pexels || (stock.id ? UNSPLASH + stock.id : value.startsWith(UNSPLASH) ? value.split('?')[0] : null);
   if (unsplash) {
-    const remote = (w) => `${unsplash}?fm=webp&fit=crop&q=62&w=${w}`;
-    const remoteSocial = `${unsplash}?fm=jpg&fit=crop&crop=${(STOCK[value] || {}).crop || 'right'}&q=72&w=1200&h=630`;
+    const remote = (w) => (pexels ? `${pexels}?auto=compress&cs=tinysrgb&w=${w}` : `${unsplash}?fm=webp&fit=crop&q=62&w=${w}`);
+    const remoteSocial = pexels ? `${pexels}?auto=compress&cs=tinysrgb&fit=crop&w=1200&h=630` : `${unsplash}?fm=jpg&fit=crop&crop=${(STOCK[value] || {}).crop || 'right'}&q=72&w=1200&h=630`;
     try {
       const files = await Promise.all([...PHOTO_WIDTHS.map(remote), remoteSocial].map(download));
       PHOTO_WIDTHS.forEach((w, i) => save(local(w), files[i]));
       save(localSocial, files[files.length - 1]);
       return result(local, PHOTO_WIDTHS, site + localSocial);
     } catch (err) {
-      console.warn(`Warning: could not copy ${setting} (${err.message}). Using the Unsplash address instead.`);
+      console.warn(`Warning: could not copy ${setting} (${err.message}). Using its web address instead.`);
       return result(remote, PHOTO_WIDTHS, remoteSocial);
     }
   }
